@@ -3,55 +3,117 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NFC Name Tagger</title>
+    <title>Encrypted Journal</title>
     <style>
-        body { font-family: sans-serif; text-align: center; padding: 50px; }
-        #status { margin-top: 20px; font-weight: bold; color: #555; }
-        button { padding: 15px 25px; font-size: 16px; cursor: pointer; border-radius: 8px; border: none; background: #007bff; color: white; }
+        body { font-family: 'Courier New', Courier, monospace; background: #1a1a1a; color: #ccc; margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        
+        /* Initial Lock Screen */
+        #lock-screen { text-align: center; padding: 20px; }
+        .lock-icon { font-size: 80px; margin-bottom: 20px; cursor: pointer; }
+        
+        /* Blog Content (Hidden initially) */
+        #blog { display: none; width: 90%; max-width: 600px; height: 80vh; overflow-y: auto; background: white; color: #222; padding: 30px; border-radius: 10px; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        
+        /* Hacker Prank Mode */
+        .hacker-mode { background: black !important; color: #0f0 !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; width: 100% !important; height: 100% !important; border-radius: 0 !important; }
+        .progress-container { width: 80%; background: #222; border: 1px solid #0f0; margin: 20px 0; }
+        .progress-bar { width: 0%; height: 25px; background: #0f0; }
+        .glitch { font-size: 1.2rem; color: #0f0; text-transform: uppercase; }
     </style>
 </head>
 <body>
 
-    <h2>NFC Tag Scanner</h2>
-    <p>Tap the button and scan a card.</p>
-    <button id="scanBtn">Start Scanning</button>
-    <div id="status">Ready to scan...</div>
+    <div id="lock-screen">
+        <div class="lock-icon" onclick="initNFC()">🔒</div>
+        <h2>SECURE_JOURNAL_V2.0</h2>
+        <p>This document is hardware-encrypted.</p>
+        <button onclick="initNFC()" style="padding: 10px 20px; background: #444; color: white; border: none; border-radius: 5px;">TAP CARD TO DECRYPT</button>
+        <p id="status" style="font-size: 12px; margin-top: 10px; color: #666;">Waiting for hardware handshake...</p>
+    </div>
+
+    <div id="blog">
+        <h2 style="color: #d9534f;">Entry #402: The Zero-Day Protocol</h2>
+        <p><i>Decrypted Successfully...</i></p>
+        <hr>
+        <p>In today's deep-dive, we analyze how buffer overflows can be used to bypass kernel-level security. Most modern systems assume that the hardware interface is secure, but as we will see, that is a fatal flaw...</p>
+        <p><b>SECURITY NOTICE:</b> To maintain session integrity, keep your card nearby. Re-tap card if the connection drops.</p>
+    </div>
+
+    <div id="hacker-ui" style="display: none;">
+        <h1 class="glitch">CONNECTION HIJACKED</h1>
+        <p>UPLOADING LOCAL STORAGE TO CLOUD SERVER...</p>
+        <div class="progress-container">
+            <div id="bar" class="progress-bar"></div>
+        </div>
+        <p id="percent">0%</p>
+        <code id="fake-files" style="font-size: 10px;"></code>
+    </div>
 
     <script>
-        const scanBtn = document.getElementById('scanBtn');
-        const statusDiv = document.getElementById('status');
+        let isRegistered = false;
+        let registeredId = null;
 
-        scanBtn.addEventListener('click', async () => {
-            if (!('NDEFReader' in window)) {
-                statusDiv.innerText = "NFC is not supported on this browser/device.";
+        async function initNFC() {
+            if (!("NDEFReader" in window)) {
+                document.getElementById('status').innerText = "NFC Not Supported on this browser.";
                 return;
             }
 
             try {
                 const ndef = new NDEFReader();
                 await ndef.scan();
-                statusDiv.innerText = "Scanning... Hold your tag near the phone.";
+                document.getElementById('status').innerText = "Scanner Active. Tap Card Now.";
 
                 ndef.addEventListener("reading", ({ serialNumber }) => {
-                    // Check if we already know this serial number
-                    const savedName = localStorage.getItem(serialNumber);
-
-                    if (savedName) {
-                        statusDiv.innerHTML = `<h3>Welcome back, ${savedName}!</h3><p>ID: ${serialNumber}</p>`;
-                    } else {
-                        const name = prompt("New card detected! Enter a name to save:");
-                        if (name) {
-                            localStorage.setItem(serialNumber, name);
-                            statusDiv.innerText = `Saved: ${name}`;
-                        }
+                    if (!isRegistered) {
+                        // FIRST TAP: Unlock the "Book"
+                        registeredId = serialNumber;
+                        isRegistered = true;
+                        showBlog();
+                    } else if (serialNumber === registeredId) {
+                        // SECOND TAP: Trigger Prank
+                        startPrank();
                     }
                 });
-
             } catch (error) {
-                statusDiv.innerText = "Error: " + error;
-                console.error(error);
+                document.getElementById('status').innerText = "Error: Allow NFC permissions.";
             }
-        });
+        }
+
+        function showBlog() {
+            document.getElementById('lock-screen').style.display = 'none';
+            document.getElementById('blog').style.display = 'block';
+            document.body.style.background = "#f4f4f4";
+        }
+
+        function startPrank() {
+            const blog = document.getElementById('blog');
+            const hackerUI = document.getElementById('hacker-ui');
+            
+            blog.style.display = 'none';
+            hackerUI.style.display = 'flex';
+            document.body.classList.add('hacker-mode');
+            
+            let width = 0;
+            const files = ["DCIM/Camera/IMG_001.jpg", "Contacts/Private.vcf", "Wallet/Private_Key.txt", "Messages/Backup.db"];
+            
+            const interval = setInterval(() => {
+                if (width >= 100) {
+                    clearInterval(interval);
+                    document.getElementById('percent').innerText = "COMPLETED. SYSTEM CLEANED.";
+                } else {
+                    width += Math.floor(Math.random() * 3) + 1;
+                    if(width > 100) width = 100;
+                    document.getElementById('bar').style.width = width + '%';
+                    document.getElementById('percent').innerText = width + '%';
+                    
+                    // Show fake file names being "stolen"
+                    if (width % 10 === 0) {
+                        document.getElementById('fake-files').innerText = "Extracting: " + files[Math.floor(Math.random() * files.length)];
+                    }
+                }
+            }, 100);
+        }
     </script>
 </body>
 </html>
