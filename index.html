@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFC Name Tagger</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 50px; }
+        #status { margin-top: 20px; font-weight: bold; color: #555; }
+        button { padding: 15px 25px; font-size: 16px; cursor: pointer; border-radius: 8px; border: none; background: #007bff; color: white; }
+    </style>
+</head>
+<body>
+
+    <h2>NFC Tag Scanner</h2>
+    <p>Tap the button and scan a card.</p>
+    <button id="scanBtn">Start Scanning</button>
+    <div id="status">Ready to scan...</div>
+
+    <script>
+        const scanBtn = document.getElementById('scanBtn');
+        const statusDiv = document.getElementById('status');
+
+        scanBtn.addEventListener('click', async () => {
+            if (!('NDEFReader' in window)) {
+                statusDiv.innerText = "NFC is not supported on this browser/device.";
+                return;
+            }
+
+            try {
+                const ndef = new NDEFReader();
+                await ndef.scan();
+                statusDiv.innerText = "Scanning... Hold your tag near the phone.";
+
+                ndef.addEventListener("reading", ({ serialNumber }) => {
+                    // Check if we already know this serial number
+                    const savedName = localStorage.getItem(serialNumber);
+
+                    if (savedName) {
+                        statusDiv.innerHTML = `<h3>Welcome back, ${savedName}!</h3><p>ID: ${serialNumber}</p>`;
+                    } else {
+                        const name = prompt("New card detected! Enter a name to save:");
+                        if (name) {
+                            localStorage.setItem(serialNumber, name);
+                            statusDiv.innerText = `Saved: ${name}`;
+                        }
+                    }
+                });
+
+            } catch (error) {
+                statusDiv.innerText = "Error: " + error;
+                console.error(error);
+            }
+        });
+    </script>
+</body>
+</html>
